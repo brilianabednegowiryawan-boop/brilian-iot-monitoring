@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT Admin Panel - Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="#"><i class="bi bi-gear-wide-connected me-2"></i>Admin Dashboard IoT</a>
+      <a href="user_dashboard.html" class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-left me-1"></i> Kembali ke User Dashboard</a>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <div class="row">
+      
+      <!-- Sidebar / Menu Admin -->
+      <div class="col-md-3 mb-4">
+        <div class="card border-0 shadow-sm rounded-3">
+          <div class="card-body">
+            <h6 class="text-uppercase fw-bold text-muted small">Menu Utama Administrator</h6>
+            <div class="nav flex-column nav-pills mt-3" role="tablist">
+              <button class="nav-link active text-start mb-2" data-bs-toggle="pill" data-bs-target="#tab-sensor"><i class="bi bi-cpu me-2"></i> Manajemen Sensor</button>
+              <button class="nav-link text-start mb-2" data-bs-toggle="pill" data-bs-target="#tab-notif"><i class="bi bi-sliders me-2"></i> Atur Threshold / Notif</button>
+              <button class="nav-link text-start" data-bs-toggle="pill" data-bs-target="#tab-laporan"><i class="bi bi-file-earmark-bar-graph me-2"></i> Laporan Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content -->
+      <div class="col-md-9">
+        <div class="tab-content">
+          
+          <!-- Tab 1: Manajemen Sensor -->
+          <div class="tab-pane fade show active" id="tab-sensor">
+            <div class="card border-0 shadow-sm rounded-3">
+              <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-cpu text-primary me-2"></i>Daftar Perangkat Sensor Hardware</h5>
+                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addSensorModal"><i class="bi bi-plus-circle me-1"></i> Tambah Sensor Baru</button>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Kode Sensor</th>
+                        <th>Lokasi</th>
+                        <th>Tipe Sensor</th>
+                        <th>Status Network</th>
+                        <th>Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><strong>DHT-001</strong></td>
+                        <td>Ruang Server A</td>
+                        <td>DHT22 (Temperature & Humidity)</td>
+                        <td><span class="badge bg-success">Online</span></td>
+                        <td>
+                          <button class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil-square"></i></button>
+                          <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td><strong>DHT-002</strong></td>
+                        <td>Lab Mekatronika</td>
+                        <td>DHT11</td>
+                        <td><span class="badge bg-success">Online</span></td>
+                        <td>
+                          <button class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil-square"></i></button>
+                          <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Konfigurasi Threshold & Notifikasi -->
+          <div class="tab-pane fade" id="tab-notif">
+            <div class="card border-0 shadow-sm rounded-3">
+              <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-sliders text-primary me-2"></i>Pengaturan Batas Ambang Alert</h5>
+              </div>
+              <div class="card-body">
+                <form>
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Batas Maksimal Suhu Kritis (°C)</label>
+                    <input type="number" class="form-control" value="27.0" step="0.1">
+                    <div class="form-text">Alert akan aktif otomatis di Dashboard User jika suhu melebihi angka ini.</div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Batas Minimum Kelembaban (%)</label>
+                    <input type="number" class="form-control" value="40" step="1">
+                  </div>
+                  <div class="mb-3 form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="emailNotif" checked>
+                    <label class="form-check-label" for="emailNotif">Kirim Email otomatis saat status Kritis</label>
+                  </div>
+                  <button type="button" class="btn btn-success"><i class="bi bi-save me-1"></i> Simpan Konfigurasi</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Laporan Data -->
+          <div class="tab-pane fade" id="tab-laporan">
+            <div class="card border-0 shadow-sm rounded-3">
+              <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-file-earmark-bar-graph text-primary me-2"></i>Filter & Ekspor Laporan Telemetri</h5>
+              </div>
+              <div class="card-body">
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <label class="form-label">Tanggal Mulai</label>
+                    <input type="date" class="form-control">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Tanggal Selesai</label>
+                    <input type="date" class="form-control">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Pilih Ruangan</label>
+                    <select class="form-select">
+                      <option selected>Semua Ruangan</option>
+                      <option>Ruang Server A</option>
+                      <option>Lab Mekatronika</option>
+                    </select>
+                  </div>
+                </div>
+                <hr class="my-4">
+                <button class="btn btn-primary me-2"><i class="bi bi-file-earmark-pdf me-1"></i> Unduh PDF</button>
+                <button class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> Unduh Excel / CSV</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal Tambah Sensor -->
+  <div class="modal fade" id="addSensorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Tambah Node Sensor Baru</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">ID / Kode Sensor</label>
+            <input type="text" class="form-control" placeholder="misal: DHT-004">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Nama Ruangan / Lokasi</label>
+            <input type="text" class="form-control" placeholder="misal: Ruang Server B">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-primary btn-sm">Simpan Sensor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

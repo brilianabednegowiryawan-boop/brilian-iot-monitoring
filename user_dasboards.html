@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT Climate Monitoring System</title>
+  <!-- Bootstrap 5.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; }
+    .card-stat { border: none; border-radius: 12px; transition: transform 0.2s; }
+    .card-stat:hover { transform: translateY(-3px); }
+    .status-indicator { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="#" onclick="switchView('user')">
+        <i class="bi bi-cpu-fill text-primary me-2"></i>IoT ThermoTrack
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link active" id="nav-user" href="#" onclick="switchView('user')"><i class="bi bi-speedometer2 me-1"></i> Dashboard User</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" id="nav-admin" href="#" onclick="switchView('admin')"><i class="bi bi-shield-lock me-1"></i> Admin Portal</a>
+          </li>
+        </ul>
+        <div class="d-flex align-items-center gap-3">
+          <!-- Live Indicator Badge -->
+          <span class="badge bg-success-subtle text-success border border-success px-2 py-1">
+            <i class="bi bi-broadcast me-1"></i> Live Stream: Active
+          </span>
+
+          <!-- Dynamic Auth Button (Login / Logout) -->
+          <div id="auth-btn-container">
+            <button class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#loginModal">
+              <i class="bi bi-key-fill me-1"></i> Login Admin
+            </button>
+          </div>
+
+          <!-- Notification Button -->
+          <button class="btn btn-outline-light position-relative" data-bs-toggle="modal" data-bs-target="#notifModal">
+            <i class="bi bi-bell-fill"></i>
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notif-count">
+              1
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ================= USER DASHBOARD VIEW ================= -->
+  <main id="user-view" class="view-section active container my-4">
+    
+    <!-- Status Banner -->
+    <div class="alert alert-success d-flex align-items-center justify-content-between rounded-3 shadow-sm mb-4" id="status-banner" role="alert">
+      <div>
+        <span class="status-indicator bg-success me-2" id="status-dot"></span>
+        <strong id="status-title">Sistem IoT Berjalan Normal</strong> &mdash; <span id="status-desc">Semua sensor beroperasi stabil.</span>
+      </div>
+      <span class="badge bg-white text-dark border small" id="last-update">Update: Baru saja</span>
+    </div>
+
+    <!-- Metric Cards Grid (Dynamic Calculation) -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3 col-sm-6">
+        <div class="card card-stat bg-primary text-white shadow-sm p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-white-50 mb-1 small text-uppercase fw-semibold">Rata-rata Suhu</p>
+              <h2 class="fw-bold mb-0" id="card-avg-temp">24.5 °C</h2>
+            </div>
+            <i class="bi bi-thermometer-half display-4 text-white-50"></i>
+          </div>
+          <small class="mt-2 text-white-50"><i class="bi bi-calculator me-1"></i>Kalkulasi otomatis 3 ruang</small>
+        </div>
+      </div>
+
+      <div class="col-md-3 col-sm-6">
+        <div class="card card-stat bg-info text-white shadow-sm p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-white-50 mb-1 small text-uppercase fw-semibold">Rata-rata Kelembaban</p>
+              <h2 class="fw-bold mb-0" id="card-avg-hum">58 %</h2>
+            </div>
+            <i class="bi bi-droplet-half display-4 text-white-50"></i>
+          </div>
+          <small class="mt-2 text-white-50"><i class="bi bi-check-circle me-1"></i>Kelembaban Optimal</small>
+        </div>
+      </div>
+
+      <div class="col-md-3 col-sm-6">
+        <div class="card card-stat bg-warning text-dark shadow-sm p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-dark-50 mb-1 small text-uppercase fw-semibold">Suhu Tertinggi</p>
+              <h2 class="fw-bold mb-0" id="card-max-temp">28.1 °C</h2>
+            </div>
+            <i class="bi bi-thermometer-high display-4 text-dark-50"></i>
+          </div>
+          <small class="mt-2 text-dark-50" id="card-max-loc">Ruang Server A</small>
+        </div>
+      </div>
+
+      <div class="col-md-3 col-sm-6">
+        <div class="card card-stat bg-dark text-white shadow-sm p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-white-50 mb-1 small text-uppercase fw-semibold">Status Alert</p>
+              <h2 class="fw-bold mb-0" id="card-alert-status">Normal</h2>
+            </div>
+            <i class="bi bi-exclamation-triangle-fill display-4 text-warning" id="card-alert-icon"></i>
+          </div>
+          <small class="mt-2 text-warning" id="card-alert-msg"><i class="bi bi-shield-check me-1"></i>Aman dibawah ambang</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart Section & Live Sensor List -->
+    <div class="row mb-4" id="grafik">
+      <div class="col-lg-8 mb-3 mb-lg-0">
+        <div class="card border-0 shadow-sm rounded-3">
+          <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold text-secondary"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Grafik Real-Time Real-Stream</h5>
+            <span class="badge bg-primary-subtle text-primary border">Sensor Real-Time Loop</span>
+          </div>
+          <div class="card-body">
+            <canvas id="climateChart" height="130"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Sensor Readings per Room -->
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+          <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold text-secondary"><i class="bi bi-building me-2 text-primary"></i>Sensor Tiap Ruangan</h5>
+          </div>
+          <div class="card-body p-0">
+            <ul class="list-group list-group-flush">
+              <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                <div>
+                  <h6 class="mb-0 fw-semibold">Ruang Server A</h6>
+                  <small class="text-muted">ID: DHT-001</small>
+                </div>
+                <div class="text-end">
+                  <span class="badge bg-danger fs-6" id="temp-dht001">28.1 °C</span>
+                  <div class="small text-muted" id="hum-dht001">RH: 62%</div>
+                </div>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                <div>
+                  <h6 class="mb-0 fw-semibold">Lab Mekatronika</h6>
+                  <small class="text-muted">ID: DHT-002</small>
+                </div>
+                <div class="text-end">
+                  <span class="badge bg-success fs-6" id="temp-dht002">23.4 °C</span>
+                  <div class="small text-muted" id="hum-dht002">RH: 55%</div>
+                </div>
+              </li>
+              <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                <div>
+                  <h6 class="mb-0 fw-semibold">Ruang Kontrol Utama</h6>
+                  <small class="text-muted">ID: DHT-003</small>
+                </div>
+                <div class="text-end">
+                  <span class="badge bg-success fs-6" id="temp-dht003">22.0 °C</span>
+                  <div class="small text-muted" id="hum-dht003">RH: 57%</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historical Data Table -->
+    <div class="card border-0 shadow-sm rounded-3" id="riwayat">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold text-secondary"><i class="bi bi-table me-2 text-primary"></i>Log Telemetri Real-Time</h5>
+        <span class="small text-muted">Diperbarui secara otomatis</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover table-striped align-middle mb-0">
+            <thead class="table-dark">
+              <tr>
+                <th>Waktu</th>
+                <th>Lokasi Ruangan</th>
+                <th>Suhu (°C)</th>
+                <th>Kelembaban (%)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="telemetry-table-body">
+              <!-- Dynamically populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= ADMIN PORTAL VIEW (PROTECTED) ================= -->
+  <main id="admin-view" class="view-section container my-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h3 class="fw-bold text-primary mb-0"><i class="bi bi-shield-lock-fill me-2"></i>Admin Dashboard & Simulator Control</h3>
+      <button class="btn btn-outline-secondary" onclick="switchView('user')"><i class="bi bi-arrow-left me-1"></i> Kembali ke User Dashboard</button>
+    </div>
+
+    <div class="row g-4">
+      <!-- Form Control Simulator Input Suhu -->
+      <div class="col-md-5">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+          <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-sliders me-2"></i>Input Sumber Baseline Suhu (Simulator)</h5>
+          </div>
+          <div class="card-body">
+            <p class="small text-muted">Hanya Admin yang terautentikasi dapat mengubah parameter baseline di bawah ini.</p>
+            
+            <form id="simulator-form">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Pilih Ruangan Sensor</label>
+                <select class="form-select" id="sim-target-room">
+                  <option value="DHT-001">Ruang Server A (DHT-001)</option>
+                  <option value="DHT-002">Lab Mekatronika (DHT-002)</option>
+                  <option value="DHT-003">Ruang Kontrol Utama (DHT-003)</option>
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-bold">Set Baseline Suhu (°C)</label>
+                <input type="number" class="form-control" id="sim-base-temp" value="25.0" step="0.5" min="15" max="45">
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-bold">Set Baseline Kelembaban (%)</label>
+                <input type="number" class="form-control" id="sim-base-hum" value="55" step="1" min="20" max="95">
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-bold">Batas Ambang Alert Max (°C)</label>
+                <input type="number" class="form-control" id="sim-threshold" value="27.0" step="0.5">
+              </div>
+
+              <button type="button" class="btn btn-success w-100 fw-bold" onclick="updateSimulatorSettings()">
+                <i class="bi bi-check-circle me-1"></i> Terapkan Nilai Parameter Baru
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table Management Sensor -->
+      <div class="col-md-7">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+          <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold text-secondary"><i class="bi bi-cpu me-2 text-primary"></i>Manajemen Status Hardware Sensor</h5>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Kode</th>
+                    <th>Lokasi Ruangan</th>
+                    <th>Baseline Suhu</th>
+                    <th>Status Network</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>DHT-001</strong></td>
+                    <td>Ruang Server A</td>
+                    <td><span id="admin-base-1">28.0 °C</span></td>
+                    <td><span class="badge bg-success">Online (Active)</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>DHT-002</strong></td>
+                    <td>Lab Mekatronika</td>
+                    <td><span id="admin-base-2">23.5 °C</span></td>
+                    <td><span class="badge bg-success">Online (Active)</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>DHT-003</strong></td>
+                    <td>Ruang Kontrol Utama</td>
+                    <td><span id="admin-base-3">22.0 °C</span></td>
+                    <td><span class="badge bg-success">Online (Active)</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="p-3 bg-light border-top">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="live-stream-toggle" checked onclick="toggleLiveLoop()">
+                <label class="form-check-label fw-bold" for="live-stream-toggle">Aktifkan Loop Real-Time Auto Update (3 Detik)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Admin Login -->
+  <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock me-2"></i>Otentikasi Administrator</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="login-error-alert" class="alert alert-danger d-none" role="alert">
+            Username atau Password salah!
+          </div>
+          <form id="login-form">
+            <div class="mb-3">
+              <label class="form-label fw-bold">Username Admin</label>
+              <input type="text" class="form-control" id="login-username" placeholder="Masukkan username" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Password</label>
+              <input type="password" class="form-control" id="login-password" placeholder="Masukkan password" required>
+            </div>
+            <div class="small text-muted mb-2">
+              <i class="bi bi-info-circle me-1"></i>Akses Demo: Username <code>admin</code>, Password <code>admin123</code>
+            </div>
+            <button type="button" class="btn btn-primary w-100 fw-bold" onclick="performLogin()">Masuk Portal Admin</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Notification Center -->
+  <div class="modal fade" id="notifModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="bi bi-bell-fill me-2"></i>Pemberitahuan System Real-Time</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="list-group" id="notif-list">
+            <div class="list-group-item list-group-item-action list-group-item-info rounded mb-2">
+              <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1 fw-bold">Sistem Monitoring IoT Aktif</h6>
+                <small>Baru saja</small>
+              </div>
+              <p class="mb-1 small">Real-time simulation engine berhasil disinkronisasi.</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-dark text-white text-center py-3 mt-5">
+    <div class="container">
+      <small>&copy; 2026 Workshop Desain Web - IoT Climate Monitoring System Real-Time.</small>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Real-Time Logic & Protection Engine -->
+  <script>
+    // Authentication State
+    let isAdminLoggedIn = false;
+
+    // System Data State
+    let sensorData = {
+      'DHT-001': { location: 'Ruang Server A', temp: 28.0, hum: 62 },
+      'DHT-002': { location: 'Lab Mekatronika', temp: 23.5, hum: 55 },
+      'DHT-003': { location: 'Ruang Kontrol Utama', temp: 22.0, hum: 57 }
+    };
+    let thresholdTemp = 27.0;
+    let liveLoopActive = true;
+    let chartInstance = null;
+
+    // View Switching & Authentication Guard
+    function switchView(viewName) {
+      if (viewName === 'admin' && !isAdminLoggedIn) {
+        // Trigger Modal Login
+        const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+        loginModal.show();
+        return;
+      }
+
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+
+      if (viewName === 'admin') {
+        document.getElementById('admin-view').classList.add('active');
+        document.getElementById('nav-admin').classList.add('active');
+      } else {
+        document.getElementById('user-view').classList.add('active');
+        document.getElementById('nav-user').classList.add('active');
+      }
+    }
+
+    // Login Execution
+    function performLogin() {
+      const userVal = document.getElementById('login-username').value;
+      const passVal = document.getElementById('login-password').value;
+      const errorAlert = document.getElementById('login-error-alert');
+
+      if (userVal === 'admin' && passVal === 'admin123') {
+        isAdminLoggedIn = true;
+        errorAlert.classList.add('d-none');
+
+        // Hide Modal
+        const modalEl = document.getElementById('loginModal');
+        const modalInstance = bootstrap.Modal.getInstance(modalEl);
+        if (modalInstance) modalInstance.hide();
+
+        // Update Navbar Auth Button
+        document.getElementById('auth-btn-container').innerHTML = `
+          <button class="btn btn-outline-danger btn-sm" onclick="performLogout()">
+            <i class="bi bi-box-arrow-right me-1"></i> Logout Admin
+          </button>
+        `;
+
+        // Switch to Admin View
+        switchView('admin');
+      } else {
+        errorAlert.classList.remove('d-none');
+      }
+    }
+
+    // Logout Execution
+    function performLogout() {
+      isAdminLoggedIn = false;
+      document.getElementById('auth-btn-container').innerHTML = `
+        <button class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#loginModal">
+          <i class="bi bi-key-fill me-1"></i> Login Admin
+        </button>
+      `;
+      switchView('user');
+    }
+
+    // Update Simulator Settings from Admin Input
+    function updateSimulatorSettings() {
+      const target = document.getElementById('sim-target-room').value;
+      const baseTemp = parseFloat(document.getElementById('sim-base-temp').value);
+      const baseHum = parseFloat(document.getElementById('sim-base-hum').value);
+      thresholdTemp = parseFloat(document.getElementById('sim-threshold').value);
+
+      sensorData[target].temp = baseTemp;
+      sensorData[target].hum = baseHum;
+
+      // Update Admin Table
+      document.getElementById('admin-base-1').innerText = sensorData['DHT-001'].temp.toFixed(1) + ' °C';
+      document.getElementById('admin-base-2').innerText = sensorData['DHT-002'].temp.toFixed(1) + ' °C';
+      document.getElementById('admin-base-3').innerText = sensorData['DHT-003'].temp.toFixed(1) + ' °C';
+
+      alert('Nilai Baseline Sensor ' + target + ' Berhasil Diperbarui!');
+    }
+
+    function toggleLiveLoop() {
+      liveLoopActive = document.getElementById('live-stream-toggle').checked;
+    }
+
+    // Chart.js Initialization
+    const ctx = document.getElementById('climateChart').getContext('2d');
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Rata-Rata Suhu (°C)',
+            data: [],
+            borderColor: '#0d6efd',
+            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+            tension: 0.3,
+            fill: true
+          },
+          {
+            label: 'Rata-Rata Kelembaban (%)',
+            data: [],
+            borderColor: '#0dcaf0',
+            backgroundColor: 'rgba(13, 202, 240, 0.1)',
+            tension: 0.3,
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: { y: { beginAtZero: false } }
+      }
+    });
+
+    // Real-Time Calculation & Data Generation Loop
+    setInterval(() => {
+      if (!liveLoopActive) return;
+
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+
+      // 1. Generate slight random fluctuation per room
+      Object.keys(sensorData).forEach(key => {
+        const tempVariation = (Math.random() - 0.5) * 0.4;
+        const humVariation = (Math.random() - 0.5) * 1.0;
+
+        sensorData[key].temp = Math.max(15, Math.min(45, sensorData[key].temp + tempVariation));
+        sensorData[key].hum = Math.max(20, Math.min(95, sensorData[key].hum + humVariation));
+      });
+
+      // 2. Perform Calculations
+      const temps = Object.values(sensorData).map(d => d.temp);
+      const hums = Object.values(sensorData).map(d => d.hum);
+
+      const avgTemp = (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1);
+      const avgHum = (hums.reduce((a, b) => a + b, 0) / hums.length).toFixed(0);
+      const maxTemp = Math.max(...temps).toFixed(1);
+
+      let maxLoc = '';
+      Object.keys(sensorData).forEach(key => {
+        if (sensorData[key].temp.toFixed(1) === maxTemp) {
+          maxLoc = sensorData[key].location;
+        }
+      });
+
+      // 3. Update User Cards
+      document.getElementById('card-avg-temp').innerText = avgTemp + ' °C';
+      document.getElementById('card-avg-hum').innerText = avgHum + ' %';
+      document.getElementById('card-max-temp').innerText = maxTemp + ' °C';
+      document.getElementById('card-max-loc').innerText = maxLoc;
+      document.getElementById('last-update').innerText = 'Update: ' + timeStr;
+
+      // Update Individual Room Badges
+      document.getElementById('temp-dht001').innerText = sensorData['DHT-001'].temp.toFixed(1) + ' °C';
+      document.getElementById('hum-dht001').innerText = 'RH: ' + sensorData['DHT-001'].hum.toFixed(0) + '%';
+
+      document.getElementById('temp-dht002').innerText = sensorData['DHT-002'].temp.toFixed(1) + ' °C';
+      document.getElementById('hum-dht002').innerText = 'RH: ' + sensorData['DHT-002'].hum.toFixed(0) + '%';
+
+      document.getElementById('temp-dht003').innerText = sensorData['DHT-003'].temp.toFixed(1) + ' °C';
+      document.getElementById('hum-dht003').innerText = 'RH: ' + sensorData['DHT-003'].hum.toFixed(0) + '%';
+
+      // 4. Threshold & Alert Checking
+      const isCritical = maxTemp > thresholdTemp;
+      const statusBanner = document.getElementById('status-banner');
+      const statusDot = document.getElementById('status-dot');
+
+      if (isCritical) {
+        statusBanner.className = 'alert alert-warning d-flex align-items-center justify-content-between rounded-3 shadow-sm mb-4';
+        statusDot.className = 'status-indicator bg-warning me-2';
+        document.getElementById('status-title').innerText = 'PERINGATAN: Suhu Tinggi Terdeteksi!';
+        document.getElementById('status-desc').innerText = maxLoc + ' melebihi ambang batas ' + thresholdTemp + '°C';
+
+        document.getElementById('card-alert-status').innerText = 'WARNING';
+        document.getElementById('card-alert-status').className = 'fw-bold mb-0 text-warning';
+        document.getElementById('card-alert-msg').innerText = 'Suhu melebihi ambang!';
+      } else {
+        statusBanner.className = 'alert alert-success d-flex align-items-center justify-content-between rounded-3 shadow-sm mb-4';
+        statusDot.className = 'status-indicator bg-success me-2';
+        document.getElementById('status-title').innerText = 'Sistem IoT Berjalan Normal';
+        document.getElementById('status-desc').innerText = 'Semua sensor beroperasi dalam batas aman.';
+
+        document.getElementById('card-alert-status').innerText = 'Normal';
+        document.getElementById('card-alert-status').className = 'fw-bold mb-0 text-white';
+        document.getElementById('card-alert-msg').innerText = 'Aman dibawah ambang';
+      }
+
+      // 5. Update Chart Dataset
+      if (chartInstance.data.labels.length >= 8) {
+        chartInstance.data.labels.shift();
+        chartInstance.data.datasets[0].data.shift();
+        chartInstance.data.datasets[1].data.shift();
+      }
+      chartInstance.data.labels.push(timeStr);
+      chartInstance.data.datasets[0].data.push(avgTemp);
+      chartInstance.data.datasets[1].data.push(avgHum);
+      chartInstance.update();
+
+      // 6. Append Row to Telemetry Table
+      const tableBody = document.getElementById('telemetry-table-body');
+      const randomSensorKey = Object.keys(sensorData)[Math.floor(Math.random() * 3)];
+      const sampledData = sensorData[randomSensorKey];
+      const isRoomCritical = sampledData.temp > thresholdTemp;
+
+      const newRow = document.createElement('tr');
+      newRow.innerHTML = `
+        <td>${timeStr}</td>
+        <td>${sampledData.location}</td>
+        <td>${sampledData.temp.toFixed(1)} °C</td>
+        <td>${sampledData.hum.toFixed(0)} %</td>
+        <td><span class="badge ${isRoomCritical ? 'bg-warning text-dark' : 'bg-success'}">${isRoomCritical ? 'Peringatan' : 'Normal'}</span></td>
+      `;
+
+      tableBody.insertBefore(newRow, tableBody.firstChild);
+      if (tableBody.children.length > 6) {
+        tableBody.removeChild(tableBody.lastChild);
+      }
+
+    }, 3000);
+  </script>
+</body>
+</html>
